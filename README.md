@@ -4,7 +4,7 @@
 
 A customer should be able to read an order they own. In the included shop, the regression fixture removes that permission from the API. The interface still shows the order and the database still returns it. PermissionProof points to the API row for `owner-read`.
 
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://github.com/uniqueopensource/permissionproof#run-with-docker) [![CI](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml/badge.svg)](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml) · [MIT license](LICENSE) · [PermissionProof install options](https://uniqueoss.com/#permissionproof-packages)
+[![Docker pulls](https://img.shields.io/docker/pulls/uniqueoss/permissionproof?logo=docker&logoColor=white&label=docker%20pulls&color=2496ED)](https://hub.docker.com/r/uniqueoss/permissionproof) [![CI](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml/badge.svg)](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml) · [MIT license](LICENSE) · [PermissionProof install options](https://uniqueoss.com/#permissionproof-packages)
 
 ## Install the developer preview
 
@@ -30,10 +30,8 @@ The [GitHub pre-release](https://github.com/uniqueopensource/permissionproof/rel
 Run the included shop test without Node.js:
 
 ```sh
-docker run --rm $(docker build -q https://github.com/uniqueopensource/permissionproof.git)
+docker run --rm uniqueoss/permissionproof
 ```
-
-The first run builds the image from this repository, so it takes a little longer.
 
 ## Run the shop from source
 
