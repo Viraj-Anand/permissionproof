@@ -4,7 +4,7 @@
 
 A customer should be able to read an order they own. In the included shop, the regression fixture removes that permission from the API. The interface still shows the order and the database still returns it. PermissionProof points to the API row for `owner-read`.
 
-[![CI](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml/badge.svg)](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml) · [MIT license](LICENSE) · [PermissionProof install options](https://uniqueoss.com/#permissionproof-packages)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://github.com/uniqueopensource/permissionproof#run-with-docker) [![CI](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml/badge.svg)](https://github.com/uniqueopensource/permissionproof/actions/workflows/ci.yml) · [MIT license](LICENSE) · [PermissionProof install options](https://uniqueoss.com/#permissionproof-packages)
 
 ## Install the developer preview
 
@@ -24,6 +24,16 @@ permissionproof test --demo corrected
 | [MCP server](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Unique50101%2Fpermissionproof/versions/0.1.0-dev.1) | [Open the MCP install prompt in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522permissionproof%2522%252C%2522type%2522%253A%2522stdio%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522permissionproof%25400.1.0-dev.1%2522%252C%2522mcp%2522%255D%257D), or start the local stdio server with `npx -y permissionproof@0.1.0-dev.1 mcp` in your MCP client. Both require Node.js 24.12+. |
 
 The [GitHub pre-release](https://github.com/uniqueopensource/permissionproof/releases/tag/v0.1.0-dev.1) includes the CLI tarball, Python wheel, VSIX and SHA-256 checksums.
+
+## Run with Docker
+
+Run the included shop test without Node.js:
+
+```sh
+docker run --rm $(docker build -q https://github.com/uniqueopensource/permissionproof.git)
+```
+
+The first run builds the image from this repository, so it takes a little longer.
 
 ## Run the shop from source
 
