@@ -16,6 +16,7 @@ import { demoConfig, runDemo } from "../dist/examples/shop/index.js";
 import { format, formats } from "../dist/packages/reporting/index.js";
 import { discover } from "../dist/packages/discovery/index.js";
 import { restRead } from "../dist/packages/adapters/index.js";
+import { restRead as restReadByName } from "permissionproof/adapters";
 test("JUnit preserves decision details, escaping and skipped checks", async () => {
 	const { report } = await runDemo("regression");
 	const failed = report.rows.find((row) => row.status === "failed");
@@ -196,6 +197,9 @@ test("discovery ignores executable hooks and secret files", () => {
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+});
+test("adapters are importable by package name", () => {
+	assert.equal(restReadByName, restRead);
 });
 test("MCP supports initialization, discovery, evidence tools and sanitized errors", async () => {
 	const { config, evidence } = await runDemo();

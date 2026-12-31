@@ -26,6 +26,13 @@ writeFileSync('evidence.json',JSON.stringify(evidence));
 console.log(evaluate(policy,evidence).counts);
 ```
 
+`permissionproof/adapters` exports `readObservation`, `changeObservation` and `restRead`. `restRead` turns a `fetch` response into an observation:
+
+```js
+import {restRead} from 'permissionproof/adapters';
+const observation=await restRead(await fetch(url,{headers}),true,body=>body.id==='synthetic-paper-order',body=>body.error==='forbidden');
+```
+
 A **read** observation requires a known-present synthetic fixture, a decision and whether the expected specific data appeared. A **change** requires the precondition, whether any state changed, whether the resulting change was intended and the operation's decision. Inspect the persisted result after the operation. A denied mutation with any side effect fails. For unavailable or untested components use one of `skipped`, `unsupported`, `inconclusive` or `infrastructure-error` as the observation kind. Each requirement/layer pair accepts one observation per run. Preserve each policy plus evidence pair when saving history.
 
 ## CLI and reports
