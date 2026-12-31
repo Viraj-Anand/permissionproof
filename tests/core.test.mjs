@@ -256,6 +256,27 @@ test("YAML and JSON enforce one reviewed schema", () => {
 		validate({ ...c, requirements: [{ ...pos, actor: "unknown" }] }),
 	);
 });
+test("validation messages name the requirement and every mistake", () => {
+	const c = structuredClone(cfg);
+	const { actor, ...noActor } = pos;
+	const bad = [
+		{ ...pos, id: "a-one", extra: 1 },
+		{ ...noActor, id: "b-two", expect: "maybe" },
+	];
+	assert.throws(
+		() => validate({ ...c, requirements: bad }),
+		(e) => {
+			for (const part of [
+				'/requirements/0 (requirement a-one): unknown field "extra"',
+				"/requirements/1 (requirement b-two): missing field actor",
+				"must be one of allow, deny",
+			])
+				assert.ok(e.message.includes(part), e.message);
+			assert.ok(!e.message.includes("alice"));
+			return true;
+		},
+	);
+});
 test("cross-layer grouping, threshold, comparison and changed scope", async () => {
 	const before = (await runDemo("regression")).report,
 		after = (await runDemo()).report;

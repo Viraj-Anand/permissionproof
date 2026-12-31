@@ -6,7 +6,7 @@ import {
 	closeSync,
 	lstatSync,
 } from "node:fs";
-import { Ajv } from "ajv";
+import { Ajv, type ErrorObject } from "ajv";
 import { isAlias, isMap, isPair, parseDocument, visit } from "yaml";
 import schema from "./schema.json" with { type: "json" };
 
@@ -36,21 +36,47 @@ export interface Config {
 	identities: Record<string, Identity>;
 	requirements: Requirement[];
 }
-const check = new Ajv({ allErrors: false }).compile(schema);
+const check = new Ajv({ allErrors: true }).compile(schema);
 export const isId = (value: unknown): value is string =>
 	typeof value === "string" && /^[a-z][a-z0-9-]{0,47}$/.test(value);
-export function validate(input: unknown): Config {
-	if (!check(input))
-		throw Error(
-			"Invalid policy at " +
-				(check.errors?.[0]?.instancePath?.replace(
-					/\/identities\/[^/]+/g,
-					"/identities/{actor}",
-				) || "/") +
-				" (" +
-				check.errors?.[0]?.keyword +
-				")",
+function describe(input: unknown, e: ErrorObject) {
+	const path = e.instancePath.replace(
+		/\/identities\/[^/]+/g,
+		"/identities/{actor}",
+	);
+	const row = /^\/requirements\/(\d+)(?:\/|$)/.exec(e.instancePath);
+	const id =
+		row &&
+		(input as { requirements?: { id?: unknown }[] }).requirements?.[+row[1]]
+			?.id;
+	const where = (path || "/") + (isId(id) ? " (requirement " + id + ")" : "");
+	const p = e.params as Record<string, unknown>;
+	if (e.keyword === "required")
+		return where + ": missing field " + String(p.missingProperty);
+	if (e.keyword === "additionalProperties")
+		return (
+			where +
+			": unknown field " +
+			JSON.stringify(String(p.additionalProperty).slice(0, 40))
 		);
+	if (e.keyword === "enum")
+		return (
+			where + ": must be one of " + (p.allowedValues as unknown[]).join(", ")
+		);
+	return where + ": " + e.keyword;
+}
+export function validate(input: unknown): Config {
+	if (!check(input)) {
+		const errors = check.errors ?? [];
+		throw Error(
+			"Invalid policy: " +
+				errors
+					.slice(0, 10)
+					.map((e) => describe(input, e))
+					.join("; ") +
+				(errors.length > 10 ? "; and " + (errors.length - 10) + " more" : ""),
+		);
+	}
 	const config = input as unknown as Config;
 	const seen = new Set<string>();
 	for (const rule of config.requirements) {
