@@ -197,6 +197,24 @@ test("discovery ignores executable hooks and secret files", () => {
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+test("discovery scans folders with spaces and brackets", () => {
+	const dir = mkdtempSync(join(tmpdir(), "pp-scan-"));
+	try {
+		for (const d of ["my app", "(shop)", "[id]"]) {
+			mkdirSync(join(dir, d));
+			writeFileSync(join(dir, d, "firestore.rules"), "");
+		}
+		const scan = discover(dir);
+		assert.deepEqual(scan.findings.map((f) => f.path).sort(), [
+			"(shop)/firestore.rules",
+			"[id]/firestore.rules",
+			"my app/firestore.rules",
+		]);
+		assert.equal(scan.skipped, 0);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
 test("MCP supports initialization, discovery, evidence tools and sanitized errors", async () => {
 	const { config, evidence } = await runDemo();
 	const messages = [

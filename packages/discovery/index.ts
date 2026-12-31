@@ -28,7 +28,8 @@ const deps: Record<string, string> = {
 export function discover(root: string) {
 	const findings: { technology: string; path: string; basis: string }[] = [];
 	let visited = 0,
-		truncated = false;
+		truncated = false,
+		skipped = 0;
 	function walk(dir: string, depth: number) {
 		const handle = opendirSync(dir);
 		try {
@@ -52,7 +53,10 @@ export function discover(root: string) {
 					continue;
 				const abs = join(dir, entry.name),
 					path = relative(root, abs).split("\\").join("/");
-				if (!/^[a-zA-Z0-9_./@-]{1,240}$/.test(path)) continue;
+				if (path.length > 240 || /[\u0000-\u001f\u007f]/.test(path)) {
+					skipped++;
+					continue;
+				}
 				if (entry.isDirectory()) {
 					if (depth < 10) walk(abs, depth + 1);
 					else truncated = true;
@@ -91,6 +95,7 @@ export function discover(root: string) {
 	return {
 		visited,
 		truncated,
+		skipped,
 		findings: findings.sort(
 			(a, b) =>
 				a.path.localeCompare(b.path) ||
