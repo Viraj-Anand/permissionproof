@@ -9,7 +9,7 @@ import {
 	rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { checkPostgres } from "../examples/postgresql/test.mjs";
 import { checkGraphQL } from "../examples/graphql/test.mjs";
 import { demoConfig, runDemo } from "../dist/examples/shop/index.js";
@@ -173,6 +173,49 @@ test("the CLI and bundled Action accept one leading UTF-8 BOM", async (t) => {
 	writeFileSync(input, "\uFEFF{");
 	assert.equal(check().status, 2);
 	assert.equal(action().status, 2);
+});
+test("the Action says why the inputs were rejected, without echoing evidence", async (t) => {
+	const dir = mkdtempSync(join(tmpdir(), "pp-action-"));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const { config, evidence } = await runDemo("corrected", "a".repeat(40));
+	writeFileSync(join(dir, "policy.json"), JSON.stringify(config));
+	writeFileSync(join(dir, "evidence.json"), JSON.stringify(evidence));
+	writeFileSync(dir + "-out.json", "{}");
+	t.after(() => rmSync(dir + "-out.json", { force: true }));
+	writeFileSync(join(dir, "bad.json"), "{");
+	writeFileSync(join(dir, "secret.json"), '{"SECRET-VALUE":');
+	const summary = join(dir, "summary.md");
+	const action = (env) =>
+		spawnSync(process.execPath, ["action/index.cjs"], {
+			encoding: "utf8",
+			env: {
+				...process.env,
+				GITHUB_WORKSPACE: dir,
+				GITHUB_SHA: "",
+				GITHUB_STEP_SUMMARY: summary,
+				INPUT_CONFIG: "policy.json",
+				INPUT_EVIDENCE: "evidence.json",
+				...env,
+			},
+		});
+	const cases = [
+		[{ INPUT_EVIDENCE: "nope.json" }, /evidence file was not found/],
+		[
+			{ INPUT_CONFIG: "../" + basename(dir) + "-out.json" },
+			/config input must be a path inside/,
+		],
+		[{ INPUT_CONFIG: "bad.json" }, /contract is broken/],
+		[{ INPUT_EVIDENCE: "secret.json" }, /not valid evidence/],
+		[{ GITHUB_SHA: "b".repeat(40) }, /different commit/],
+	];
+	for (const [env, pattern] of cases) {
+		rmSync(summary, { force: true });
+		const run = action(env);
+		assert.equal(run.status, 2);
+		assert.match(run.stderr, pattern);
+		assert.match(readFileSync(summary, "utf8"), pattern);
+		assert.ok(!run.stderr.includes("SECRET-VALUE"));
+	}
 });
 test("discovery ignores executable hooks and secret files", () => {
 	const dir = mkdtempSync(join(tmpdir(), "pp-scan-"));
