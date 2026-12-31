@@ -68,7 +68,7 @@ export function boundedRead(file: string, max = 4_000_000) {
 		const s = fstatSync(fd);
 		if (!s.isFile() || s.size > max)
 			throw Error("Input exceeds the size limit");
-		return readFileSync(fd, "utf8");
+		return readFileSync(fd, "utf8").replace(/^\uFEFF/, "");
 	} finally {
 		closeSync(fd);
 	}

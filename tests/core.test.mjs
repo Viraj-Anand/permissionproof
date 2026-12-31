@@ -196,3 +196,16 @@ test("cross-layer grouping, threshold, comparison and changed scope", async () =
 		);
 	assert.ok(remediation(after.rows[0]).length > 20);
 });
+test("boundedRead strips a UTF-8 byte order mark but still rejects broken input", async () => {
+	const { mkdtempSync, writeFileSync } = await import("node:fs");
+	const { tmpdir } = await import("node:os");
+	const { join } = await import("node:path");
+	const { boundedRead } = await import("../dist/packages/config/index.js");
+	const dir = mkdtempSync(join(tmpdir(), "pp-bom-"));
+	const ok = join(dir, "e.json");
+	writeFileSync(ok, "\uFEFF{\"a\":1}");
+	assert.deepEqual(JSON.parse(boundedRead(ok)), { a: 1 });
+	const bad = join(dir, "b.json");
+	writeFileSync(bad, "\uFEFF{nope");
+	assert.throws(() => JSON.parse(boundedRead(bad)));
+});
